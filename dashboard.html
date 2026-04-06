@@ -1,0 +1,1987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthIntel - Enterprise Health Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            line-height: 1.6;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: white;
+            border-right: 1px solid #e2e8f0;
+            padding: 24px 0;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            padding: 0 24px 24px;
+            border-bottom: 1px solid #e2e8f0;
+            margin-bottom: 24px;
+        }
+
+        .sidebar-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sidebar-subtitle {
+            font-size: 14px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        .nav-menu {
+            padding: 0 16px;
+        }
+
+        .nav-item {
+            display: block;
+            padding: 12px 16px;
+            margin: 4px 0;
+            text-decoration: none;
+            color: #64748b;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+
+        .nav-item:hover {
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+
+        .nav-item.active {
+            background-color: #3b82f6;
+            color: white;
+        }
+
+        .nav-item.active:hover {
+            background-color: #2563eb;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 32px;
+            max-width: 1200px;
+        }
+
+        .page-header {
+            margin-bottom: 32px;
+        }
+
+        .page-title {
+            font-size: 32px;
+            font-weight: bold;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .page-subtitle {
+            font-size: 16px;
+            color: #64748b;
+        }
+
+        /* Sections */
+        .section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 16px;
+        }
+
+        .section-subtitle {
+            font-size: 14px;
+            color: #64748b;
+            margin-bottom: 20px;
+        }
+
+        /* Metrics Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .metric-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+            transition: all 0.2s ease;
+        }
+
+        .metric-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-color: #3b82f6;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .metric-change {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .metric-change.positive {
+            color: #10b981;
+        }
+
+        .metric-change.negative {
+            color: #ef4444;
+        }
+
+        .metric-icon {
+            width: 32px;
+            height: 32px;
+            background: #3b82f6;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+
+        /* Charts */
+        .chart-container {
+            margin-bottom: 24px;
+        }
+
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 16px;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+        }
+
+        /* Tables */
+        .table-container {
+            margin-top: 24px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+
+        th {
+            background-color: #f8fafc;
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 12px;
+            color: #64748b;
+            border-bottom: 1px solid #e2e8f0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 14px;
+        }
+
+        tr:hover {
+            background-color: #f8fafc;
+        }
+
+        /* Progress Bars */
+        .progress-bar {
+            width: 100px;
+            height: 8px;
+            background-color: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 12px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6 0%, #1d4ed8 100%);
+            border-radius: 4px;
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-high {
+            background-color: #fef2f2;
+            color: #dc2626;
+        }
+
+        .badge-medium {
+            background-color: #fef3c7;
+            color: #d97706;
+        }
+
+        .badge-low {
+            background-color: #f0fdf4;
+            color: #16a34a;
+        }
+
+        /* Risk Alert */
+        .risk-alert {
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+
+        .risk-alert-title {
+            font-weight: 600;
+            color: #dc2626;
+            margin-bottom: 8px;
+        }
+
+        .risk-alert-text {
+            color: #991b1b;
+            font-size: 14px;
+        }
+
+        /* Chat Panel */
+        .chat-panel {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 400px;
+            height: 500px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            display: none;
+        }
+
+        .chat-panel.active {
+            display: flex;
+        }
+
+        .chat-header {
+            background: #3b82f6;
+            color: white;
+            padding: 16px;
+            border-radius: 12px 12px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-header-title {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .chat-header-subtitle {
+            font-size: 11px;
+            opacity: 0.8;
+        }
+
+        .chat-close {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 20px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            background-color: #f8fafc;
+        }
+
+        .chat-examples {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .chat-example-btn {
+            background: white;
+            border: 1px solid #e2e8f0;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 13px;
+            color: #374151;
+            transition: all 0.2s ease;
+        }
+
+        .chat-example-btn:hover {
+            background: #f1f5f9;
+            border-color: #3b82f6;
+        }
+
+        .chat-message {
+            margin-bottom: 12px;
+            display: flex;
+            gap: 8px;
+            animation: slideIn 0.3s ease;
+        }
+
+        .chat-message.user {
+            justify-content: flex-end;
+        }
+
+        .chat-message-bubble {
+            max-width: 80%;
+            padding: 12px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .chat-message.assistant .chat-message-bubble {
+            background: white;
+            border: 1px solid #e2e8f0;
+            color: #374151;
+        }
+
+        .chat-message.user .chat-message-bubble {
+            background: #3b82f6;
+            color: white;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-input-wrapper {
+            padding: 16px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 8px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .chat-input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .chat-send {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .chat-send:hover {
+            background: #2563eb;
+        }
+
+        /* Chat Toggle Button */
+        .chat-toggle {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 56px;
+            height: 56px;
+            background: #3b82f6;
+            border: none;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+            z-index: 999;
+            transition: all 0.2s ease;
+        }
+
+        .chat-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: static;
+                padding: 16px 0;
+            }
+
+            .main-content {
+                padding: 16px;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chat-panel {
+                width: calc(100vw - 32px);
+                height: 400px;
+                bottom: 16px;
+                right: 16px;
+            }
+        }
+
+        /* Configuration Setup */
+        .config-section {
+            padding: 16px;
+            border-bottom: 1px solid #e2e8f0;
+            margin-bottom: 16px;
+        }
+
+        .config-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 12px;
+        }
+
+        .config-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .config-label {
+            font-size: 13px;
+            color: #374151;
+            font-weight: 500;
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            background-color: #e2e8f0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .toggle-switch.active {
+            background-color: #3b82f6;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background-color: white;
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .toggle-switch.active .toggle-slider {
+            transform: translateX(20px);
+        }
+
+        .recommendation-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.2s ease;
+        }
+
+        .recommendation-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-color: #3b82f6;
+        }
+
+        .recommendation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .priority-badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 12px;
+            text-transform: uppercase;
+        }
+
+        .priority-high {
+            border-left: 4px solid #ef4444;
+        }
+
+        .priority-high .priority-badge {
+            background-color: #fef2f2;
+            color: #dc2626;
+        }
+
+        .priority-medium {
+            border-left: 4px solid #f59e0b;
+        }
+
+        .priority-medium .priority-badge {
+            background-color: #fef3c7;
+            color: #d97706;
+        }
+
+        .priority-low {
+            border-left: 4px solid #10b981;
+        }
+
+        .priority-low .priority-badge {
+            background-color: #f0fdf4;
+            color: #16a34a;
+        }
+
+        .recommendation-icon {
+            font-size: 20px;
+        }
+
+        .recommendation-card h4 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .recommendation-card p {
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+
+        .recommendation-metrics {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #64748b;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">
+                    <span style="font-size: 20px;">🏥</span>
+                    HealthIntel
+                </div>
+                <div class="sidebar-subtitle">Enterprise Health Dashboard</div>
+            </div>
+
+            <div class="config-section">
+                <div class="config-title">Configuration Setup</div>
+                <div class="config-item">
+                    <span class="config-label">AHC Insights</span>
+                    <div class="toggle-switch active" data-config="AHC">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+                <div class="config-item">
+                    <span class="config-label">OHC Utilization</span>
+                    <div class="toggle-switch active" data-config="OHC">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+                <div class="config-item">
+                    <span class="config-label">Wellness App</span>
+                    <div class="toggle-switch" data-config="Wellness_App">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="nav-menu" id="navMenu"></nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="page-header">
+                <h1 class="page-title">Executive Overview</h1>
+                <p class="page-subtitle">Enterprise health intelligence summary — FY 2024</p>
+            </div>
+
+            <div id="content">
+                <!-- Content will be dynamically loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat Toggle Button -->
+    <button class="chat-toggle" id="chatToggle" title="AI Assistant">💬</button>
+
+    <!-- Chat Panel -->
+    <div class="chat-panel" id="chatPanel">
+        <div class="chat-header">
+            <div>
+                <div class="chat-header-title">AI Health Assistant</div>
+                <div class="chat-header-subtitle">Data-driven insights</div>
+            </div>
+            <button class="chat-close" id="chatClose">✕</button>
+        </div>
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chat-input-wrapper">
+            <input type="text" class="chat-input" id="chatInput" placeholder="Ask a question...">
+            <button class="chat-send" id="chatSend">Send</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== CLIENT CONFIGURATION ====================
+        let clientConfig = {
+            "AHC": true,
+            "OHC": true,
+            "Wellness_App": false
+        };
+
+        // ==================== SAMPLE DATA ====================
+        const data = {
+            totalEmployees: 5000,
+            ahcParticipation: 84,
+            hypertensionPercentage: 18,
+            diabetesRiskPercentage: 22,
+            highBmiPercentage: 31,
+            monthlyClinicVisits: 920,
+            annualHealthcareCost: 28000000, // ₹2.8 Cr
+            estimatedSavings: 4500000, // ₹45 L
+            roi: 16,
+
+            // Clinic Utilization Data (matching lovable project)
+            clinicMetrics: {
+                totalVisitsYTD: 920,
+                specialistReferrals: 1180,
+                pharmacyScripts: 1840
+            },
+
+            // Top Conditions (ICD-10 codes)
+            topConditions: [
+                { code: 'J06', condition: 'Cold / Upper Respiratory Infection', count: 320 },
+                { code: 'M54', condition: 'Pain (Back / Musculoskeletal)', count: 280 },
+                { code: 'K29', condition: 'Gastritis', count: 210 },
+                { code: 'G43', condition: 'Migraine', count: 180 }
+            ],
+
+            // Specialist Referrals by specialty
+            specialistReferrals: [
+                { specialty: 'General Physician', count: 320 },
+                { specialty: 'Orthopedics', count: 280 },
+                { specialty: 'Gastroenterology', count: 210 },
+                { specialty: 'Neurology', count: 180 },
+                { specialty: 'Dermatology', count: 190 }
+            ],
+
+            // Pharmacy Usage by drug category
+            pharmacyUsage: [
+                { category: 'Analgesics', count: 450 },
+                { category: 'Antacids', count: 320 },
+                { category: 'Antidiabetics', count: 280 },
+                { category: 'Vitamins', count: 210 }
+            ],
+
+            clinicVisits: [
+                { month: 'Jan', inPerson: 650, telehealth: 280 },
+                { month: 'Feb', inPerson: 680, telehealth: 320 },
+                { month: 'Mar', inPerson: 720, telehealth: 350 },
+                { month: 'Apr', inPerson: 690, telehealth: 380 },
+                { month: 'May', inPerson: 710, telehealth: 420 },
+                { month: 'Jun', inPerson: 730, telehealth: 450 }
+            ],
+
+            chronicDisease: [
+                { condition: 'Obesity', count: 1550 },
+                { condition: 'Diabetes Risk', count: 1100 },
+                { condition: 'Hypertension', count: 900 },
+                { condition: 'Cholesterol', count: 650 }
+            ],
+
+            riskTrends: [
+                { month: 'Jan', obesity: 29, hypertension: 17, diabetes: 20 },
+                { month: 'Feb', obesity: 29.5, hypertension: 17.2, diabetes: 20.5 },
+                { month: 'Mar', obesity: 30, hypertension: 17.5, diabetes: 21 },
+                { month: 'Apr', obesity: 30.5, hypertension: 17.8, diabetes: 21.5 },
+                { month: 'May', obesity: 31, hypertension: 18, diabetes: 22 }
+            ],
+
+            // AHC Insights Data (matching lovable project)
+            ahcMetrics: {
+                participationRate: 84,
+                abnormalResults: 1050,
+                highRiskCohort: 1250
+            },
+
+            labResults: [
+                { test: 'Blood Glucose', normal: 68, borderline: 22, abnormal: 10 },
+                { test: 'Cholesterol', normal: 72, borderline: 18, abnormal: 10 },
+                { test: 'Blood Pressure', normal: 65, borderline: 25, abnormal: 10 },
+                { test: 'BMI', normal: 45, borderline: 35, abnormal: 20 },
+                { test: 'Liver Function', normal: 78, borderline: 15, abnormal: 7 }
+            ],
+
+            riskSegmentation: [
+                { segment: 'Low Risk', percentage: 42, color: '#10b981' },
+                { segment: 'Moderate Risk', percentage: 33, color: '#f59e0b' },
+                { segment: 'High Risk', percentage: 17, color: '#ef4444' },
+                { segment: 'Critical Risk', percentage: 8, color: '#dc2626' }
+            ],
+
+            // ROI Dashboard Data (matching lovable project)
+            roiMetrics: {
+                annualCost: 28000000, // ₹2.8 Cr
+                estimatedSavings: 4500000, // ₹45 L
+                overallROI: 16
+            },
+
+            // 5-Year Cost Trend
+            costTrend: [
+                { year: '2020', cost: 2000000, savings: 200000 },
+                { year: '2021', cost: 7000000, savings: 800000 },
+                { year: '2022', cost: 14000000, savings: 1500000 },
+                { year: '2023', cost: 21000000, savings: 2800000 },
+                { year: '2024', cost: 28000000, savings: 4500000 }
+            ],
+
+            // ROI by Program
+            roiByProgram: [
+                { program: 'Preventive Care', investment: 8000000, returns: 12000000, roi: 50 },
+                { program: 'Chronic Mgmt', investment: 6000000, returns: 9000000, roi: 50 },
+                { program: 'Mental Health', investment: 3000000, returns: 6000000, roi: 83.3 },
+                { program: 'On-site Clinic', investment: 12000000, returns: 16000000, roi: 33.3 },
+                { program: 'Wellness Programs', investment: 2000000, returns: 5000000, roi: 125 }
+            ],
+
+            ahcInsights: [
+                { name: 'Fitness Programs', participants: 2100, satisfaction: 92 },
+                { name: 'Mental Health', participants: 1800, satisfaction: 88 },
+                { name: 'Nutrition Counseling', participants: 1200, satisfaction: 85 },
+                { name: 'Smoking Cessation', participants: 450, satisfaction: 91 },
+                { name: 'Stress Management', participants: 1500, satisfaction: 89 }
+            ],
+
+            roiData: [
+                { category: 'Medical Claims Reduction', amount: 2100000, percentage: 28 },
+                { category: 'Absenteeism Reduction', amount: 1850000, percentage: 25 },
+                { category: 'Productivity Increase', amount: 1650000, percentage: 22 },
+                { category: 'Pharmacy Cost Reduction', amount: 1200000, percentage: 16 },
+                { category: 'Prevention Savings', amount: 900000, percentage: 12 }
+            ]
+        };
+
+        // ==================== CONFIGURATION MANAGEMENT ====================
+        function updateNavigation() {
+            const navMenu = document.getElementById('navMenu');
+            navMenu.innerHTML = `
+                <a href="#" class="nav-item active" data-page="executive-overview">
+                    Executive Overview
+                </a>
+                <a href="#" class="nav-item" data-page="health-trends">
+                    Health Trends
+                </a>
+                ${clientConfig.OHC ? `<a href="#" class="nav-item" data-page="clinic-utilization">
+                    Clinic Utilization
+                </a>` : ''}
+                ${clientConfig.AHC ? `<a href="#" class="nav-item" data-page="ahc-insights">
+                    AHC Insights
+                </a>` : ''}
+                <a href="#" class="nav-item" data-page="roi-dashboard">
+                    ROI Dashboard
+                </a>
+                <a href="#" class="nav-item" data-page="recommendations">
+                    Recommendations
+                </a>
+                ${clientConfig.Wellness_App ? `<a href="#" class="nav-item" data-page="activity-metrics">
+                    Activity Metrics
+                </a>` : ''}
+            `;
+
+            // Re-attach event listeners to new nav items
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const pageId = this.getAttribute('data-page');
+                    showPage(pageId);
+                });
+            });
+        }
+
+        function setupConfigurationToggles() {
+            document.querySelectorAll('.toggle-switch').forEach(toggle => {
+                const configKey = toggle.getAttribute('data-config');
+
+                // Set initial state
+                if (clientConfig[configKey]) {
+                    toggle.classList.add('active');
+                }
+
+                // Add click handler
+                toggle.addEventListener('click', function() {
+                    const isActive = this.classList.contains('active');
+                    this.classList.toggle('active');
+                    clientConfig[configKey] = !isActive;
+
+                    // Update navigation
+                    updateNavigation();
+
+                    // If current page is no longer available, redirect to executive overview
+                    const currentPage = document.querySelector('.nav-item.active');
+                    if (currentPage) {
+                        const currentPageId = currentPage.getAttribute('data-page');
+                        const availablePages = ['executive-overview', 'health-trends', 'roi-dashboard'];
+                        if (clientConfig.OHC) availablePages.push('clinic-utilization');
+                        if (clientConfig.AHC) availablePages.push('ahc-insights');
+                        if (clientConfig.Wellness_App) availablePages.push('activity-metrics');
+
+                        if (!availablePages.includes(currentPageId)) {
+                            showPage('executive-overview');
+                        }
+                    }
+                });
+            });
+        }
+
+        // ==================== UTILITY FUNCTIONS ====================
+        function formatCurrency(amount) {
+            if (amount >= 10000000) { // ₹1 Cr
+                return '₹' + (amount / 10000000).toFixed(1) + ' Cr';
+            } else if (amount >= 100000) { // ₹1 L
+                return '₹' + (amount / 100000).toFixed(1) + ' L';
+            } else {
+                return '₹' + (amount / 1000).toFixed(0) + 'K';
+            }
+        }
+
+        function renderMetricCard(label, value, change, changeType, icon) {
+            const changeClass = changeType === 'positive' ? 'positive' : 'negative';
+            const changeSign = changeType === 'positive' ? '↑' : '↓';
+            return `
+                <div class="metric-card">
+                    <div class="metric-icon">${icon}</div>
+                    <div class="metric-label">${label}</div>
+                    <div class="metric-value">${value}</div>
+                    <div class="metric-change ${changeClass}">${changeSign} ${change}% vs last year</div>
+                </div>
+            `;
+        }
+
+        // ==================== PAGE RENDERERS ====================
+        function renderExecutiveOverview() {
+            return `
+                <div class="section">
+                    <h2 class="section-title">Population Overview</h2>
+                    <p class="section-subtitle">Key workforce health indicators</p>
+                    <div class="metrics-grid">
+                        ${renderMetricCard('TOTAL EMPLOYEES', data.totalEmployees.toLocaleString(), 3.2, 'positive', '👥')}
+                        ${renderMetricCard('AHC PARTICIPATION', data.ahcParticipation + '%', 5.1, 'positive', '💪')}
+                        ${renderMetricCard('MONTHLY CLINIC VISITS', data.monthlyClinicVisits.toString(), 0, 'neutral', '🏥')}
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2 class="section-title">Risk Indicators</h2>
+                    <p class="section-subtitle">Chronic disease prevalence across workforce</p>
+                    <div class="metrics-grid">
+                        ${renderMetricCard('HIGH BMI %', data.highBmiPercentage + '%', 1.8, 'negative', '⚖️')}
+                        ${renderMetricCard('HYPERTENSION %', data.hypertensionPercentage + '%', 0.9, 'negative', '❤️')}
+                        ${renderMetricCard('DIABETES RISK %', data.diabetesRiskPercentage + '%', 1.2, 'negative', '🩸')}
+                    </div>
+                    <div class="risk-alert">
+                        <div class="risk-alert-title">RISK ALERT</div>
+                        <div class="risk-alert-text">
+                            ${data.highBmiPercentage}% of employees have elevated BMI — the highest risk factor. Combined with rising diabetes (${data.diabetesRiskPercentage}%) and hypertension (${data.hypertensionPercentage}%), this cohort represents ${formatCurrency(840000)} in avoidable annual claims.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2 class="section-title">Financial Impact</h2>
+                    <p class="section-subtitle">Healthcare investment and returns</p>
+                    <div class="metrics-grid">
+                        ${renderMetricCard('ANNUAL HEALTHCARE COST', formatCurrency(data.annualHealthcareCost), 0, 'neutral', '💰')}
+                        ${renderMetricCard('ESTIMATED SAVINGS', formatCurrency(data.estimatedSavings), 14.5, 'positive', '📈')}
+                        ${renderMetricCard('ROI', data.roi + '%', 3.8, 'positive', '🎯')}
+                    </div>
+                    <div class="risk-alert" style="background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border-color: #bbf7d0;">
+                        <div class="risk-alert-title" style="color: #166534;">ROI HIGHLIGHT</div>
+                        <div class="risk-alert-text" style="color: #14532d;">
+                            Preventive care and wellness programs are delivering a ${data.roi}% ROI. Mental health initiatives show the highest return at 83.3% — consider expanding EAP and mindfulness programs.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2 class="section-title">Utilization Trends</h2>
+                    <p class="section-subtitle">Clinic visits and disease distribution</p>
+
+                    <div class="chart-container">
+                        <h3 class="chart-title">Monthly Clinic Visits</h3>
+                        <p style="font-size: 14px; color: #64748b; margin-bottom: 16px;">In-person vs telehealth consultations</p>
+                        <div class="chart-wrapper">
+                            <canvas id="clinicVisitsChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="charts-grid">
+                        <div class="chart-container">
+                            <h3 class="chart-title">Chronic Disease Distribution</h3>
+                            <p style="font-size: 14px; color: #64748b; margin-bottom: 16px;">Employees affected by condition</p>
+                            <div class="chart-wrapper">
+                                <canvas id="chronicDiseaseChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-container">
+                            <h3 class="chart-title">Risk Factor Trends</h3>
+                            <p style="font-size: 14px; color: #64748b; margin-bottom: 16px;">Year-to-date progression</p>
+                            <div class="chart-wrapper">
+                                <canvas id="riskTrendsChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderHealthTrends() {
+            return `
+                <div class="section">
+                    <h2 class="section-title">Health Trends Analysis</h2>
+                    <p class="section-subtitle">Track employee health condition trends over time</p>
+
+                    <div class="metrics-grid">
+                        ${renderMetricCard('Hypertension Trend', data.hypertensionPercentage + '%', 0.9, 'negative', '❤️')}
+                        ${renderMetricCard('Diabetes Risk', data.diabetesRiskPercentage + '%', 1.2, 'negative', '🩸')}
+                        ${renderMetricCard('Obesity Rate', data.highBmiPercentage + '%', 1.8, 'negative', '⚖️')}
+                        ${renderMetricCard('AHC Participation', data.ahcParticipation + '%', 5.1, 'positive', '💪')}
+                    </div>
+
+                    <div class="chart-container">
+                        <h3 class="chart-title">Risk Factor Trends (6 Months)</h3>
+                        <div class="chart-wrapper">
+                            <canvas id="trendsChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <h3 class="chart-title">Monthly Health Metrics</h3>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Month</th>
+                                    <th>Obesity %</th>
+                                    <th>Hypertension %</th>
+                                    <th>Diabetes Risk %</th>
+                                    <th>Risk Level</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.riskTrends.map(trend => {
+                                    const avgRisk = (trend.obesity + trend.hypertension + trend.diabetes) / 3;
+                                    const riskLevel = avgRisk > 20 ? 'High' : avgRisk > 17 ? 'Medium' : 'Low';
+                                    const riskClass = riskLevel === 'High' ? 'badge-high' : riskLevel === 'Medium' ? 'badge-medium' : 'badge-low';
+                                    return `
+                                        <tr>
+                                            <td><strong>${trend.month}</strong></td>
+                                            <td>${trend.obesity}%</td>
+                                            <td>${trend.hypertension}%</td>
+                                            <td>${trend.diabetes}%</td>
+                                            <td><span class="badge ${riskClass}">${riskLevel}</span></td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderClinicUtilization() {
+            return `
+                <div class="section">
+                    <h2 class="section-title">Clinic Utilization</h2>
+                    <p class="section-subtitle">On-site clinic performance and resource allocation</p>
+
+                    <div class="section">
+                        <h3 class="section-title">Performance Summary</h3>
+                        <p class="section-subtitle">Year-to-date clinic metrics</p>
+
+                        <div class="metrics-grid">
+                            <div class="metric-card">
+                                <div class="metric-icon">📊</div>
+                                <div class="metric-label">TOTAL VISITS (YTD)</div>
+                                <div class="metric-value">${data.clinicMetrics.totalVisitsYTD}</div>
+                                <div class="metric-change positive">Per month average</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-icon">👨‍⚕️</div>
+                                <div class="metric-label">SPECIALIST REFERRALS</div>
+                                <div class="metric-value">${data.clinicMetrics.specialistReferrals}</div>
+                                <div class="metric-change positive">Across 5 specialties</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-icon">💊</div>
+                                <div class="metric-label">PHARMACY SCRIPTS</div>
+                                <div class="metric-value">${data.clinicMetrics.pharmacyScripts}</div>
+                                <div class="metric-change positive">Total prescriptions YTD</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <h3 class="section-title">Top Conditions</h3>
+                        <p class="section-subtitle">ICD-10 coded visit reasons</p>
+
+                        <div class="table-container">
+                            <table>
+                                <tbody>
+                                    ${data.topConditions.map(condition => `
+                                        <tr>
+                                            <td style="font-weight: bold; color: #3b82f6;">${condition.code}</td>
+                                            <td>${condition.condition}</td>
+                                            <td style="font-weight: bold;">${condition.count}</td>
+                                            <td></td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="risk-alert" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border-color: #f59e0b;">
+                            <div class="risk-alert-title" style="color: #d97706;">CLINICAL INSIGHT</div>
+                            <div class="risk-alert-text" style="color: #92400e;">
+                                Musculoskeletal pain (M54) and Migraine (G43) are trending upward. Consider ergonomic assessments and stress management programs to address root causes.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <h3 class="section-title">Resource Allocation</h3>
+                        <p class="section-subtitle">Referrals and pharmacy utilization</p>
+
+                        <div class="charts-grid">
+                            <div class="chart-container">
+                                <h3 class="chart-title">Specialist Referrals</h3>
+                                <p style="font-size: 14px; color: #64748b; margin-bottom: 16px;">Distribution by specialty</p>
+                                <div class="chart-wrapper">
+                                    <canvas id="specialistReferralsChart"></canvas>
+                                </div>
+                            </div>
+
+                            <div class="chart-container">
+                                <h3 class="chart-title">Pharmacy Usage</h3>
+                                <p style="font-size: 14px; color: #64748b; margin-bottom: 16px;">Prescriptions by drug category</p>
+                                <div class="chart-wrapper">
+                                    <canvas id="pharmacyUsageChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderAHCInsights() {
+            return `
+                <div class="section">
+                    <h2 class="section-title">AHC Insights</h2>
+                    <p class="section-subtitle">Annual Health Check analysis and risk stratification</p>
+
+                    <div class="section">
+                        <h3 class="section-title">Screening Summary</h3>
+                        <p class="section-subtitle">AHC participation and outcomes</p>
+
+                        <div class="metrics-grid">
+                            <div class="metric-card">
+                                <div class="metric-icon">📈</div>
+                                <div class="metric-label">PARTICIPATION RATE</div>
+                                <div class="metric-value">${data.ahcMetrics.participationRate}%</div>
+                                <div class="metric-change positive">↑ 5.1% vs last year</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-icon">⚠️</div>
+                                <div class="metric-label">ABNORMAL RESULTS</div>
+                                <div class="metric-value">${data.ahcMetrics.abnormalResults}</div>
+                                <div class="metric-change negative">Across all lab panels</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-icon">🚨</div>
+                                <div class="metric-label">HIGH RISK COHORT</div>
+                                <div class="metric-value">${data.ahcMetrics.highRiskCohort}</div>
+                                <div class="metric-change negative">25% of screened population</div>
+                            </div>
+                        </div>
+
+                        <div class="risk-alert">
+                            <div class="risk-alert-title">PARTICIPATION GAP</div>
+                            <div class="risk-alert-text">
+                                800 employees remain unscreened. Reaching 90%+ participation could identify an estimated 150 additional high-risk cases for early intervention.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <h3 class="section-title">Lab Analysis</h3>
+                        <p class="section-subtitle">Results distribution and risk segmentation</p>
+
+                        <div class="chart-container">
+                            <h3 class="chart-title">Lab Results Distribution (%)</h3>
+                            <p style="font-size: 14px; color: #64748b; margin-bottom: 16px;">Normal, borderline, and abnormal ranges</p>
+                            <div class="chart-wrapper">
+                                <canvas id="labResultsChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-container">
+                            <h3 class="chart-title">Risk Segmentation</h3>
+                            <p style="font-size: 14px; color: #64748b; margin-bottom: 16px;">Employee distribution by risk level</p>
+                            <div class="chart-wrapper">
+                                <canvas id="riskSegmentationChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="risk-alert" style="background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%); border-color: #fecaca;">
+                            <div class="risk-alert-title" style="color: #dc2626;">LAB FINDING</div>
+                            <div class="risk-alert-text" style="color: #991b1b;">
+                                BMI has the highest abnormal rate (31%), followed by Cholesterol (18%) and Blood Pressure (18%). These three panels together account for the majority of high-risk classifications.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderROIDashboard() {
+            return `
+                <div class="section">
+                    <h2 class="section-title">ROI Dashboard</h2>
+                    <p class="section-subtitle">Healthcare investment returns and cost analysis</p>
+
+                    <div class="section">
+                        <h3 class="section-title">Financial Summary</h3>
+                        <p class="section-subtitle">Current fiscal year performance</p>
+
+                        <div class="metrics-grid">
+                            <div class="metric-card">
+                                <div class="metric-icon">💰</div>
+                                <div class="metric-label">ANNUAL COST</div>
+                                <div class="metric-value">${formatCurrency(data.roiMetrics.annualCost)}</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-icon">📈</div>
+                                <div class="metric-label">ESTIMATED SAVINGS</div>
+                                <div class="metric-value">${formatCurrency(data.roiMetrics.estimatedSavings)}</div>
+                                <div class="metric-change positive">↑ 14.5% vs prior year</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-icon">🎯</div>
+                                <div class="metric-label">OVERALL ROI</div>
+                                <div class="metric-value">${data.roiMetrics.overallROI}%</div>
+                                <div class="metric-change positive">↑ 3.8% improvement</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <h3 class="section-title">5-Year Cost Trend</h3>
+                        <p class="section-subtitle">Healthcare expenditure vs realized savings</p>
+
+                        <div class="chart-container">
+                            <div class="chart-wrapper">
+                                <canvas id="costTrendChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="risk-alert" style="background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border-color: #bbf7d0;">
+                            <div class="risk-alert-title" style="color: #166534;">COST EFFICIENCY</div>
+                            <div class="risk-alert-text" style="color: #14532d;">
+                                Savings have grown 125% over 5 years (₹20L → ₹45L) while costs increased only 27%. The savings-to-cost ratio is accelerating year-over-year.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <h3 class="section-title">ROI by Program</h3>
+                        <p class="section-subtitle">Investment breakdown and returns per category</p>
+
+                        <div class="table-container">
+                            <table>
+                                <tbody>
+                                    ${data.roiByProgram.map(program => `
+                                        <tr>
+                                            <td><strong>${program.program}</strong></td>
+                                            <td>${formatCurrency(program.investment)}</td>
+                                            <td>${formatCurrency(program.returns)}</td>
+                                            <td><span class="badge ${program.roi >= 80 ? 'badge-high' : program.roi >= 40 ? 'badge-medium' : 'badge-low'}">${program.roi}%</span></td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderRecommendations() {
+            return `
+                <div class="section">
+                    <h2 class="section-title">Recommendations</h2>
+                    <p class="section-subtitle">AI-powered insights and actionable recommendations</p>
+
+                    <div class="section">
+                        <h3 class="section-title">High Priority</h3>
+                        <p class="section-subtitle">2 recommendations</p>
+
+                        <div class="recommendations-grid">
+                            <div class="recommendation-card priority-high">
+                                <div class="recommendation-header">
+                                    <span class="priority-badge">High Priority</span>
+                                    <span class="recommendation-icon">🩸</span>
+                                </div>
+                                <h4>Scale Diabetes Prevention Program</h4>
+                                <p>Chronic Disease<br>Diabetes risk at 22% affecting 780 employees. Implement structured lifestyle intervention with dietary counseling and activity tracking.</p>
+                                <div class="recommendation-metrics">
+                                    <span>Impact: Estimated ₹12L annual savings</span>
+                                </div>
+                            </div>
+
+                            <div class="recommendation-card priority-high">
+                                <div class="recommendation-header">
+                                    <span class="priority-badge">High Priority</span>
+                                    <span class="recommendation-icon">🧠</span>
+                                </div>
+                                <h4>Launch Mental Wellness Initiative</h4>
+                                <p>Mental Health<br>Introduce EAP expansion, mindfulness programs, and manager training to address rising stress-related visits.</p>
+                                <div class="recommendation-metrics">
+                                    <span>Impact: Projected 15% reduction in absenteeism</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <h3 class="section-title">Medium Priority</h3>
+                        <p class="section-subtitle">3 recommendations</p>
+
+                        <div class="recommendations-grid">
+                            <div class="recommendation-card priority-medium">
+                                <div class="recommendation-header">
+                                    <span class="priority-badge">Medium Priority</span>
+                                    <span class="recommendation-icon">🏥</span>
+                                </div>
+                                <h4>Expand On-site Clinic Hours</h4>
+                                <p>Clinic Operations<br>Clinic utilization growing month-on-month (820→960). Adding evening slots could capture 150+ additional visits/month.</p>
+                                <div class="recommendation-metrics">
+                                    <span>Impact: Reduce external referrals by 12%</span>
+                                </div>
+                            </div>
+
+                            <div class="recommendation-card priority-medium">
+                                <div class="recommendation-header">
+                                    <span class="priority-badge">Medium Priority</span>
+                                    <span class="recommendation-icon">❤️</span>
+                                </div>
+                                <h4>Targeted Hypertension Management</h4>
+                                <p>Chronic Disease<br>18% hypertension prevalence above benchmark. Deploy remote BP monitoring for high-risk cohort of 650 employees.</p>
+                                <div class="recommendation-metrics">
+                                    <span>Impact: Estimated ₹5L pharmacy cost reduction</span>
+                                </div>
+                            </div>
+
+                            <div class="recommendation-card priority-medium">
+                                <div class="recommendation-header">
+                                    <span class="priority-badge">Medium Priority</span>
+                                    <span class="recommendation-icon">📊</span>
+                                </div>
+                                <h4>Increase AHC Participation to 90%+</h4>
+                                <p>Preventive Care<br>Current 84% participation leaves 800 employees unscreened. Incentivize participation through wellness credits.</p>
+                                <div class="recommendation-metrics">
+                                    <span>Impact: Better risk identification and early intervention</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <h3 class="section-title">Low Priority</h3>
+                        <p class="section-subtitle">1 recommendation</p>
+
+                        <div class="recommendations-grid">
+                            <div class="recommendation-card priority-low">
+                                <div class="recommendation-header">
+                                    <span class="priority-badge">Low Priority</span>
+                                    <span class="recommendation-icon">⚖️</span>
+                                </div>
+                                <h4>Weight Management Workshops</h4>
+                                <p>Wellness<br>Obesity is the top chronic condition (920 employees). Launch guided nutrition and fitness workshops across locations.</p>
+                                <div class="recommendation-metrics">
+                                    <span>Impact: Reduce BMI-related claims by 20%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderActivityMetrics() {
+            return `
+                <div class="section">
+                    <h2 class="section-title">Activity Metrics</h2>
+                    <p class="section-subtitle">Track employee wellness app engagement and fitness activity</p>
+
+                    <div class="metrics-grid">
+                        ${renderMetricCard('Daily Steps (Avg)', '8,450', 12.5, 'positive', '🚶')}
+                        ${renderMetricCard('Active Minutes', '42 min', 8.3, 'positive', '⚡')}
+                        ${renderMetricCard('Calories Burned', '520 kcal', 15.2, 'positive', '🔥')}
+                        ${renderMetricCard('Sleep Quality', '78%', 5.7, 'positive', '😴')}
+                    </div>
+
+                    <div class="charts-grid">
+                        <div class="chart-container">
+                            <h3 class="chart-title">Weekly Activity Overview</h3>
+                            <div class="chart-wrapper">
+                                <canvas id="weeklyActivityChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-container">
+                            <h3 class="chart-title">Activity Type Breakdown</h3>
+                            <div class="chart-wrapper">
+                                <canvas id="activityTypeChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==================== CHART CREATION ====================
+        let charts = {};
+
+        function createCharts(page) {
+            // Destroy existing charts
+            Object.values(charts).forEach(chart => chart && chart.destroy());
+            charts = {};
+
+            if (page === 'executive-overview') {
+                // Clinic Visits Chart
+                const ctxClinic = document.getElementById('clinicVisitsChart');
+                if (ctxClinic) {
+                    charts.clinicVisitsChart = new Chart(ctxClinic, {
+                        type: 'line',
+                        data: {
+                            labels: data.clinicVisits.map(d => d.month),
+                            datasets: [
+                                {
+                                    label: 'In-Person',
+                                    data: data.clinicVisits.map(d => d.inPerson),
+                                    borderColor: '#3b82f6',
+                                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                                    tension: 0.4,
+                                    fill: false
+                                },
+                                {
+                                    label: 'Telehealth',
+                                    data: data.clinicVisits.map(d => d.telehealth),
+                                    borderColor: '#10b981',
+                                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                    tension: 0.4,
+                                    fill: false
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { position: 'top' } },
+                            scales: { y: { beginAtZero: true } }
+                        }
+                    });
+                }
+
+                // Chronic Disease Chart
+                const ctxDisease = document.getElementById('chronicDiseaseChart');
+                if (ctxDisease) {
+                    charts.chronicDiseaseChart = new Chart(ctxDisease, {
+                        type: 'bar',
+                        data: {
+                            labels: data.chronicDisease.map(d => d.condition),
+                            datasets: [{
+                                data: data.chronicDisease.map(d => d.count),
+                                backgroundColor: ['#ef4444', '#f97316', '#eab308', '#3b82f6'],
+                                borderRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: { y: { beginAtZero: true } }
+                        }
+                    });
+                }
+
+                // Risk Trends Chart
+                const ctxRisk = document.getElementById('riskTrendsChart');
+                if (ctxRisk) {
+                    charts.riskTrendsChart = new Chart(ctxRisk, {
+                        type: 'line',
+                        data: {
+                            labels: data.riskTrends.map(d => d.month),
+                            datasets: [
+                                {
+                                    label: 'Obesity',
+                                    data: data.riskTrends.map(d => d.obesity),
+                                    borderColor: '#ef4444',
+                                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                    tension: 0.4,
+                                    fill: false
+                                },
+                                {
+                                    label: 'Hypertension',
+                                    data: data.riskTrends.map(d => d.hypertension),
+                                    borderColor: '#f97316',
+                                    backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                                    tension: 0.4,
+                                    fill: false
+                                },
+                                {
+                                    label: 'Diabetes',
+                                    data: data.riskTrends.map(d => d.diabetes),
+                                    borderColor: '#eab308',
+                                    backgroundColor: 'rgba(234, 179, 8, 0.1)',
+                                    tension: 0.4,
+                                    fill: false
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { position: 'top' } },
+                            scales: { y: { beginAtZero: true, max: 35 } }
+                        }
+                    });
+                }
+            } else if (page === 'health-trends') {
+                const ctxTrends = document.getElementById('trendsChart');
+                if (ctxTrends) {
+                    charts.trendsChart = new Chart(ctxTrends, {
+                        type: 'line',
+                        data: {
+                            labels: data.riskTrends.map(d => d.month),
+                            datasets: [
+                                {
+                                    label: 'Obesity %',
+                                    data: data.riskTrends.map(d => d.obesity),
+                                    borderColor: '#ef4444',
+                                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                    tension: 0.4,
+                                    fill: false
+                                },
+                                {
+                                    label: 'Hypertension %',
+                                    data: data.riskTrends.map(d => d.hypertension),
+                                    borderColor: '#f97316',
+                                    backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                                    tension: 0.4,
+                                    fill: false
+                                },
+                                {
+                                    label: 'Diabetes Risk %',
+                                    data: data.riskTrends.map(d => d.diabetes),
+                                    borderColor: '#eab308',
+                                    backgroundColor: 'rgba(234, 179, 8, 0.1)',
+                                    tension: 0.4,
+                                    fill: false
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { position: 'top' } },
+                            scales: { y: { beginAtZero: true } }
+                        }
+                    });
+                }
+            } else if (page === 'clinic-utilization') {
+                // Specialist Referrals Chart
+                const ctxSpecialist = document.getElementById('specialistReferralsChart');
+                if (ctxSpecialist) {
+                    charts.specialistReferralsChart = new Chart(ctxSpecialist, {
+                        type: 'bar',
+                        data: {
+                            labels: data.specialistReferrals.map(d => d.specialty),
+                            datasets: [{
+                                data: data.specialistReferrals.map(d => d.count),
+                                backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'],
+                                borderRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: { y: { beginAtZero: true } }
+                        }
+                    });
+                }
+
+                // Pharmacy Usage Chart
+                const ctxPharmacy = document.getElementById('pharmacyUsageChart');
+                if (ctxPharmacy) {
+                    charts.pharmacyUsageChart = new Chart(ctxPharmacy, {
+                        type: 'bar',
+                        data: {
+                            labels: data.pharmacyUsage.map(d => d.category),
+                            datasets: [{
+                                data: data.pharmacyUsage.map(d => d.count),
+                                backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'],
+                                borderRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: { y: { beginAtZero: true } }
+                        }
+                    });
+                }
+            } else if (page === 'ahc-insights') {
+                // Lab Results Distribution Chart
+                const ctxLab = document.getElementById('labResultsChart');
+                if (ctxLab) {
+                    charts.labResultsChart = new Chart(ctxLab, {
+                        type: 'bar',
+                        data: {
+                            labels: data.labResults.map(d => d.test),
+                            datasets: [
+                                {
+                                    label: 'Normal',
+                                    data: data.labResults.map(d => d.normal),
+                                    backgroundColor: '#10b981',
+                                    borderRadius: 4
+                                },
+                                {
+                                    label: 'Borderline',
+                                    data: data.labResults.map(d => d.borderline),
+                                    backgroundColor: '#f59e0b',
+                                    borderRadius: 4
+                                },
+                                {
+                                    label: 'Abnormal',
+                                    data: data.labResults.map(d => d.abnormal),
+                                    backgroundColor: '#ef4444',
+                                    borderRadius: 4
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { position: 'top' } },
+                            scales: {
+                                x: { stacked: true },
+                                y: { stacked: true, beginAtZero: true, max: 100 }
+                            }
+                        }
+                    });
+                }
+
+                // Risk Segmentation Chart
+                const ctxRisk = document.getElementById('riskSegmentationChart');
+                if (ctxRisk) {
+                    charts.riskSegmentationChart = new Chart(ctxRisk, {
+                        type: 'doughnut',
+                        data: {
+                            labels: data.riskSegmentation.map(d => d.segment),
+                            datasets: [{
+                                data: data.riskSegmentation.map(d => d.percentage),
+                                backgroundColor: data.riskSegmentation.map(d => d.color),
+                                borderColor: 'white',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { position: 'bottom' },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function(context) {
+                                            return context.label + ': ' + context.parsed + '%';
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            } else if (page === 'roi-dashboard') {
+                const ctxCostTrend = document.getElementById('costTrendChart');
+                if (ctxCostTrend) {
+                    charts.costTrendChart = new Chart(ctxCostTrend, {
+                        type: 'line',
+                        data: {
+                            labels: data.costTrend.map(d => d.year),
+                            datasets: [
+                                {
+                                    label: 'Total Cost',
+                                    data: data.costTrend.map(d => d.cost / 100000), // Convert to Cr
+                                    borderColor: '#ef4444',
+                                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                    tension: 0.4,
+                                    fill: false
+                                },
+                                {
+                                    label: 'Savings',
+                                    data: data.costTrend.map(d => d.savings / 100000), // Convert to Cr
+                                    borderColor: '#10b981',
+                                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                    tension: 0.4,
+                                    fill: false
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { position: 'top' } },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: {
+                                        callback: function(value) {
+                                            return '₹' + value + 'Cr';
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            } else if (page === 'activity-metrics') {
+                // Weekly Activity Chart
+                const weeklyData = [
+                    { day: 'Mon', steps: 8200 },
+                    { day: 'Tue', steps: 9100 },
+                    { day: 'Wed', steps: 7800 },
+                    { day: 'Thu', steps: 8950 },
+                    { day: 'Fri', steps: 8650 },
+                    { day: 'Sat', steps: 10200 },
+                    { day: 'Sun', steps: 7500 }
+                ];
+
+                const ctxWeekly = document.getElementById('weeklyActivityChart');
+                if (ctxWeekly) {
+                    charts.weeklyActivityChart = new Chart(ctxWeekly, {
+                        type: 'line',
+                        data: {
+                            labels: weeklyData.map(d => d.day),
+                            datasets: [{
+                                label: 'Steps',
+                                data: weeklyData.map(d => d.steps),
+                                borderColor: '#3b82f6',
+                                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                                tension: 0.4,
+                                fill: true
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { position: 'top' } },
+                            scales: { y: { beginAtZero: true } }
+                        }
+                    });
+                }
+
+                // Activity Type Chart
+                const activityData = [
+                    { activity: 'Walking', minutes: 1450 },
+                    { activity: 'Running', minutes: 680 },
+                    { activity: 'Fitness', minutes: 520 },
+                    { activity: 'Cycling', minutes: 400 },
+                    { activity: 'Other', minutes: 300 }
+                ];
+
+                const ctxActivity = document.getElementById('activityTypeChart');
+                if (ctxActivity) {
+                    charts.activityTypeChart = new Chart(ctxActivity, {
+                        type: 'doughnut',
+                        data: {
+                            labels: activityData.map(d => d.activity),
+                            datasets: [{
+                                data: activityData.map(d => d.minutes),
+                                backgroundColor: ['#3b82f6', '#10b981', '#f97316', '#eab308', '#8b5cf6'],
+                                borderColor: 'white',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { position: 'bottom' } }
+                        }
+                    });
+                }
+            }
+        }
+
+        // ==================== NAVIGATION ====================
+        function showPage(pageId) {
+            const pages = {
+                'executive-overview': { title: 'Executive Overview', subtitle: 'Enterprise health intelligence summary — FY 2024', render: renderExecutiveOverview },
+                'health-trends': { title: 'Health Trends', subtitle: 'Track employee health condition trends over time', render: renderHealthTrends }
+            };
+
+            // Conditionally add pages based on configuration
+            if (clientConfig.OHC) {
+                pages['clinic-utilization'] = { title: 'Clinic Utilization', subtitle: 'Monitor clinic usage, visit types, and utilization trends', render: renderClinicUtilization };
+            }
+            if (clientConfig.AHC) {
+                pages['ahc-insights'] = { title: 'AHC Insights', subtitle: 'Monitor health promotion and wellness program performance', render: renderAHCInsights };
+            }
+            pages['roi-dashboard'] = { title: 'ROI Dashboard', subtitle: 'Track return on investment and financial impact of health programs', render: renderROIDashboard };
+            pages['recommendations'] = { title: 'Recommendations', subtitle: 'AI-powered insights and actionable recommendations', render: renderRecommendations };
+            if (clientConfig.Wellness_App) {
+                pages['activity-metrics'] = { title: 'Activity Metrics', subtitle: 'Track employee wellness app engagement and fitness activity', render: renderActivityMetrics };
+            }
+
+            const page = pages[pageId];
+            if (!page) return;
+
+            // Update navigation
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            document.querySelector(`[data-page="${pageId}"]`).classList.add('active');
+
+            // Update header
+            document.querySelector('.page-title').textContent = page.title;
+            document.querySelector('.page-subtitle').textContent = page.subtitle;
+
+            // Render content
+            const content = document.getElementById('content');
+            content.innerHTML = page.render();
+
+            // Create charts
+            setTimeout(() => createCharts(pageId), 100);
+        }
+
+        // ==================== CHAT FUNCTIONALITY ====================
+        const chatExamples = [
+            "What are top health risks?",
+            "How did diabetes trend change?",
+            "Which area needs intervention?",
+            "What's our clinic utilization?",
+            "How is AHC participation?",
+            "What's the ROI this quarter?"
+        ];
+
+        const chatResponses = {
+            'health risk': "Our analysis shows the top health risks are: 1) High BMI (31%) - most prevalent across all age groups, 2) Diabetes Risk (22%) - associated with elevated BMI, 3) Hypertension (18%) - rising steadily. Combined, these represent ₹8.4L in avoidable annual claims.",
+            'diabetes': "Diabetes risk has increased from 20% (Jan) to 22% (May) - a 2% rise. The trend correlates strongly with BMI increases. The 46-55 age group has the highest diabetes cases (28). Recommended: Enhanced nutrition counseling and fitness programs.",
+            'intervention': "Priority interventions: 1) BMI Management (31% prevalence) - expand fitness and nutrition programs, 2) Diabetes Prevention (22% risk) - create specialized preventive care, 3) Mental Health (88% satisfaction) - scale successful programs, 4) Clinic Efficiency - optimize telehealth adoption.",
+            'clinic': "Monthly visits: 920 with 650 in-person and 270 telehealth. Type breakdown: Wellness (38.5%), Preventive (30.8%), Acute (22.5%), Specialist (8.2%). Peak utilization at 2 PM. Telehealth growing 25% month-over-month.",
+            'ahc': "AHC participation: 84% enrollment, 6,950 active participants. Top programs: Fitness (2,100, 92% satisfaction), Mental Health (1,800, 88%), Stress Management (1,500, 89%). Growth shows strong engagement with 15.2% increase in participation.",
+            'roi': "Annual ROI: 16% with ₹45L savings. Breakdown: Medical Claims (₹21L, 28%), Absenteeism (₹18.5L, 25%), Productivity (₹16.5L, 22%), Pharmacy (₹12L), Prevention (₹9L). Net benefit: ₹36L. Cost per employee: ₹56K."
+        };
+
+        function setupChatPanel() {
+            const chatToggle = document.getElementById('chatToggle');
+            const chatClose = document.getElementById('chatClose');
+            const chatPanel = document.getElementById('chatPanel');
+            const chatSend = document.getElementById('chatSend');
+            const chatInput = document.getElementById('chatInput');
+            const chatMessages = document.getElementById('chatMessages');
+
+            // Toggle chat
+            chatToggle.addEventListener('click', () => {
+                chatPanel.classList.toggle('active');
+                if (chatPanel.classList.contains('active') && chatMessages.innerHTML === '') {
+                    initializeChat();
+                }
+            });
+
+            chatClose.addEventListener('click', () => chatPanel.classList.remove('active'));
+
+            // Send message
+            function sendMessage() {
+                const text = chatInput.value.trim();
+                if (!text) return;
+
+                // Add user message
+                const userMsg = document.createElement('div');
+                userMsg.className = 'chat-message user';
+                userMsg.innerHTML = `<div class="chat-message-bubble">${text}</div>`;
+                chatMessages.appendChild(userMsg);
+
+                chatInput.value = '';
+
+                // AI Response
+                setTimeout(() => {
+                    let response = "I can help with health metrics, wellness programs, clinic data, and financial impacts. Try asking about specific areas!";
+
+                    for (const [keyword, ans] of Object.entries(chatResponses)) {
+                        if (text.toLowerCase().includes(keyword)) {
+                            response = ans;
+                            break;
+                        }
+                    }
+
+                    const aiMsg = document.createElement('div');
+                    aiMsg.className = 'chat-message';
+                    aiMsg.innerHTML = `<div class="chat-message-bubble">${response}</div>`;
+                    chatMessages.appendChild(aiMsg);
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                }, 800);
+            }
+
+            chatSend.addEventListener('click', sendMessage);
+            chatInput.addEventListener('keypress', e => {
+                if (e.key === 'Enter') sendMessage();
+            });
+
+            function initializeChat() {
+                chatMessages.innerHTML = `
+                    <div class="chat-message">
+                        <div class="chat-message-bubble">Hello! I'm your AI Health Assistant. Ask me about health trends, clinic utilization, AHC programs, or ROI analysis.</div>
+                    </div>
+                    <div style="padding: 12px 0;">
+                        <div style="font-weight: 600; font-size: 12px; color: #64748b; margin-bottom: 8px;">Suggested Questions:</div>
+                        <div class="chat-examples">
+                            ${chatExamples.map(q => `<button class="chat-example-btn" onclick="sendExampleQuestion('${q}')">${q}</button>`).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            window.sendExampleQuestion = function(question) {
+                document.getElementById('chatInput').value = question;
+                sendMessage();
+            };
+        }
+
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            setupConfigurationToggles();
+            setupChatPanel();
+            updateNavigation();
+            showPage('executive-overview');
+        });
+    </script>
+</body>
+</html>
